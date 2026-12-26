@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Habitual Intake Calculator: an R Shiny application for estimating individual usual nutrient intake from repeated 24-hour dietary recalls.">
+  <meta name="theme-color" content="#123b35">
+  <title>Habitual Intake Calculator | Usual Nutrient Intake Estimation</title>
+  <style>
+    :root {
+      --ink: #18332f;
+      --muted: #60736e;
+      --green: #176b58;
+      --green-dark: #105344;
+      --mint: #e8f3ed;
+      --cream: #f7f8f3;
+      --line: #dce6df;
+      --white: #fff;
+      --shadow: 0 18px 50px rgba(24, 51, 47, .09);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--cream);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.65;
+    }
+    a { color: inherit; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      max-width: 1160px; margin: auto; padding: 22px 28px;
+    }
+    .brand { display: flex; gap: 12px; align-items: center; font-weight: 750; letter-spacing: -.02em; }
+    .brand-mark {
+      width: 38px; height: 38px; display: grid; place-items: center;
+      color: white; background: var(--green); border-radius: 12px;
+    }
+    .top-link { color: var(--muted); text-decoration: none; font-size: .93rem; }
+    .top-link:hover { color: var(--green); }
+    .hero-wrap {
+      padding: 38px 28px 72px;
+      background:
+        radial-gradient(ellipse at 80% 12%, rgba(193, 224, 205, .6), transparent 34%),
+        linear-gradient(135deg, #f1f7f1 0%, #f8f8f3 65%, #edf5ef 100%);
+      border-bottom: 1px solid var(--line);
+    }
+    .hero {
+      max-width: 1104px; margin: auto; display: grid;
+      grid-template-columns: 1.12fr .88fr; gap: 56px; align-items: center;
+    }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      color: var(--green); font-size: .78rem; font-weight: 800;
+      text-transform: uppercase; letter-spacing: .12em;
+      background: #e3f0e7; border: 1px solid #d2e6d8;
+      border-radius: 999px; padding: 7px 12px;
+    }
+    h1 {
+      max-width: 690px; margin: 20px 0 18px;
+      font-size: clamp(2.55rem, 5vw, 4.35rem);
+      line-height: 1.06; letter-spacing: -.055em;
+    }
+    .lead { max-width: 650px; color: #536a63; font-size: 1.12rem; }
+    .actions { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 30px; }
+    .button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      min-height: 52px; padding: 0 22px; border-radius: 12px;
+      text-decoration: none; font-weight: 750; transition: .18s ease;
+    }
+    .button-primary { color: white; background: var(--green); box-shadow: 0 8px 20px rgba(23,107,88,.2); }
+    .button-primary:hover { background: var(--green-dark); transform: translateY(-2px); }
+    .button-secondary { color: var(--green-dark); border: 1px solid #c8d9ce; background: rgba(255,255,255,.65); }
+    .button-secondary:hover { background: white; }
+    .microcopy { margin-top: 13px; color: var(--muted); font-size: .84rem; }
+    .visual-card {
+      position: relative; padding: 26px; background: rgba(255,255,255,.86);
+      border: 1px solid rgba(210,225,215,.95); border-radius: 24px;
+      box-shadow: var(--shadow);
+    }
+    .visual-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:22px; }
+    .visual-title { font-weight: 750; }
+    .live-pill { color: var(--green); background: var(--mint); border-radius:999px; padding:5px 10px; font-size:.72rem; font-weight:800; }
+    .chart {
+      height: 150px; display:flex; align-items:flex-end; gap:12px;
+      padding: 16px 12px 0; border-bottom:1px solid var(--line);
+      background: repeating-linear-gradient(to bottom, transparent 0, transparent 36px, #edf1ed 37px);
+    }
+    .bar { flex:1; min-width:12px; border-radius:7px 7px 0 0; background:linear-gradient(180deg,#80b99a,#2e8067); }
+    .bar:nth-child(1){height:38%}.bar:nth-child(2){height:62%}.bar:nth-child(3){height:49%}
+    .bar:nth-child(4){height:82%}.bar:nth-child(5){height:57%}.bar:nth-child(6){height:94%}
+    .bar:nth-child(7){height:70%}.bar:nth-child(8){height:78%}
+    .chart-labels { display:flex; justify-content:space-between; color:#82928b; font-size:.7rem; padding:8px 4px 0; }
+    .stat-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:22px; }
+    .stat { background:#f4f8f4; border:1px solid #e7eee8; border-radius:13px; padding:13px; }
+    .stat strong { display:block; font-size:1rem; }
+    .stat span { color:var(--muted); font-size:.77rem; }
+    main { max-width:1104px; margin:auto; padding:66px 28px 76px; }
+    .section-intro { max-width:720px; margin-bottom:30px; }
+    h2 { margin:0 0 12px; font-size:clamp(1.8rem,3vw,2.45rem); line-height:1.18; letter-spacing:-.035em; }
+    .section-intro p { margin:0; color:var(--muted); }
+    .feature-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+    .feature {
+      padding:22px; background:white; border:1px solid var(--line);
+      border-radius:17px; box-shadow:0 5px 18px rgba(24,51,47,.035);
+    }
+    .feature-icon {
+      width:39px;height:39px;display:grid;place-items:center;
+      color:var(--green);background:var(--mint);border-radius:12px;margin-bottom:15px;
+    }
+    .feature h3 { margin:0 0 7px; font-size:1.02rem; }
+    .feature p { margin:0; color:var(--muted); font-size:.91rem; }
+    .workflow {
+      display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-top:25px;
+    }
+    .step {
+      position:relative; padding:17px 14px; background:#edf4ee;
+      border:1px solid #dce9df; border-radius:14px;
+    }
+    .step-num { color:var(--green); font-size:.72rem; font-weight:850; letter-spacing:.08em; }
+    .step strong { display:block; margin-top:6px; font-size:.91rem; line-height:1.35; }
+    .step p { margin:6px 0 0; color:var(--muted); font-size:.78rem; line-height:1.45; }
+    .note {
+      margin-top:26px; padding:18px 20px; border-left:4px solid #7eae91;
+      background:#f0f5ef; border-radius:0 12px 12px 0; color:#52675e; font-size:.9rem;
+    }
+    .cta {
+      margin-top:65px; padding:34px; display:flex; align-items:center;
+      justify-content:space-between; gap:25px; color:white;
+      background:linear-gradient(120deg,#164f43,#1b705a); border-radius:22px;
+    }
+    .cta h2 { font-size:1.8rem; margin-bottom:7px; }
+    .cta p { margin:0; color:#d8e9df; }
+    .cta .button { color:var(--green-dark); background:white; white-space:nowrap; }
+    footer {
+      border-top:1px solid var(--line); padding:24px 28px;
+      color:#71827b; font-size:.82rem;
+    }
+    .footer-inner { max-width:1104px; margin:auto; display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+    @media (max-width: 800px) {
+      .hero { grid-template-columns:1fr; gap:34px; }
+      .visual-card { max-width:520px; }
+      .feature-grid { grid-template-columns:repeat(2,1fr); }
+      .workflow { grid-template-columns:repeat(2,1fr); }
+      .cta { align-items:flex-start; flex-direction:column; }
+    }
+    @media (max-width: 520px) {
+      .topbar { padding:17px 19px; }
+      .hero-wrap { padding:30px 19px 48px; }
+      main { padding:48px 19px 55px; }
+      .feature-grid { grid-template-columns:1fr; }
+      .workflow { grid-template-columns:1fr 1fr; }
+      .visual-card { padding:19px; }
+      .actions { flex-direction:column; align-items:stretch; }
+      .button { width:100%; }
+      .cta { padding:25px 21px; }
+      .footer-inner { flex-direction:column; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M4 18V11M9 18V5M14 18v-8M19 18V8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M2.5 21h19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <span>Habitual Intake Calculator</span>
+    </div>
+    <a class="top-link" href="#about">About the application</a>
+  </header>
+
+  <section class="hero-wrap">
+    <div class="hero">
+      <div>
+        <span class="eyebrow">R Shiny research application</span>
+        <h1>Estimate usual nutrient intake with confidence.</h1>
+        <p class="lead">
+          An interactive tool for researchers working with repeated 24-hour dietary recalls.
+          Bring data preparation, dietary-intake assessment and alternative statistical
+          estimation procedures together in one accessible workflow.
+        </p>
+        <div class="actions">
+          <a class="button button-primary" href="https://smith123.shinyapps.io/USIC/" target="_blank" rel="noopener noreferrer">
+            Launch the application
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M7 17 17 7M8 7h9v9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </a>
+          <a class="button button-secondary" href="#workflow">Explore how it works</a>
+        </div>
+        <div class="microcopy">Opens the Habitual Intake Calculator in a new browser tab.</div>
+      </div>
+
+      <div class="visual-card" aria-label="Illustrative nutrient intake distribution graphic">
+        <div class="visual-head">
+          <span class="visual-title">Dietary intake analysis</span>
+          <span class="live-pill">Research tool</span>
+        </div>
+        <div class="chart" aria-hidden="true">
+          <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+          <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+        </div>
+        <div class="chart-labels"><span>Lower intake</span><span>Observed intake values</span><span>Higher intake</span></div>
+        <div class="stat-row">
+          <div class="stat"><strong>Repeated recalls</strong><span>Long-format dietary data</span></div>
+          <div class="stat"><strong>Multiple methods</strong><span>Distribution-specific estimation</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main>
+    <section id="about">
+      <div class="section-intro">
+        <h2>About the application</h2>
+        <p>
+          A single 24-hour recall captures intake on one particular day and may not reflect
+          an individual's usual dietary pattern. Day-to-day variation can be especially
+          important for nutrients that are consumed intermittently or have highly skewed
+          intake distributions. This application provides a guided analytical environment
+          for estimating individual-level habitual nutrient intake from repeated dietary recalls.
+        </p>
+      </div>
+
+      <div class="feature-grid">
+        <article class="feature">
+          <div class="feature-icon" aria-hidden="true">↥</div>
+          <h3>Data preparation</h3>
+          <p>Upload repeated dietary recall data in CSV format, inspect the dataset and map participant, recall, demographic and nutrient variables.</p>
+        </article>
+        <article class="feature">
+          <div class="feature-icon" aria-hidden="true">⇄</div>
+          <h3>Unit harmonisation</h3>
+          <p>Organise nutrient measurements and apply available unit conversions before the estimation workflow.</p>
+        </article>
+        <article class="feature">
+          <div class="feature-icon" aria-hidden="true">◉</div>
+          <h3>Energy-intake assessment</h3>
+          <p>Optionally estimate basal metabolic rate using established equations and assess energy-intake plausibility using a Goldberg-based procedure.</p>
+        </article>
+        <article class="feature">
+          <div class="feature-icon" aria-hidden="true">▥</div>
+          <h3>Distribution assessment</h3>
+          <p>Examine zero-intake observations and assess candidate nutrient-intake distributions using descriptive and graphical outputs.</p>
+        </article>
+        <article class="feature">
+          <div class="feature-icon" aria-hidden="true">∑</div>
+          <h3>Alternative estimation methods</h3>
+          <p>Access NRC-based shrinkage, Gamma mixed-effects and a two-part beta-binomial–Gamma framework, according to the implemented workflow.</p>
+        </article>
+        <article class="feature">
+          <div class="feature-icon" aria-hidden="true">↓</div>
+          <h3>Downloadable results</h3>
+          <p>Review summary statistics and diagnostic plots, then download participant-level habitual intake estimates in CSV format.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="workflow" style="margin-top:68px">
+      <div class="section-intro">
+        <h2>A guided workflow, from recalls to estimates</h2>
+        <p>The application brings the main data-management and estimation steps into one sequence.</p>
+      </div>
+      <div class="workflow">
+        <div class="step"><span class="step-num">STEP 01</span><strong>Upload data</strong><p>Import repeated 24-hour recalls as a CSV file.</p></div>
+        <div class="step"><span class="step-num">STEP 02</span><strong>Map and prepare</strong><p>Identify variables and harmonise units.</p></div>
+        <div class="step"><span class="step-num">STEP 03</span><strong>Assess intake</strong><p>Review energy plausibility and zero-intake frequency.</p></div>
+        <div class="step"><span class="step-num">STEP 04</span><strong>Estimate</strong><p>Run the applicable statistical estimation pathway.</p></div>
+        <div class="step"><span class="step-num">STEP 05</span><strong>Review and export</strong><p>Inspect outputs and download estimates.</p></div>
+      </div>
+      <div class="note">
+        <strong>Important methodological note:</strong> The zero-intake thresholds used to route analyses are
+        operational rules within the application, not universal scientific cut-offs. The suitability of
+        each method should be considered in relation to the nutrient, population and recall design.
+        Estimates are model-based and should be interpreted with the assumptions and limitations
+        of the selected method in mind.
+      </div>
+    </section>
+
+    <section class="cta">
+      <div>
+        <h2>Ready to analyse your dietary recall data?</h2>
+        <p>Open the application to begin your habitual nutrient intake estimation workflow.</p>
+      </div>
+      <a class="button" href="https://smith123.shinyapps.io/USIC/" target="_blank" rel="noopener noreferrer">
+        Launch Habitual Intake Calculator
+        <span aria-hidden="true">↗</span>
+      </a>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <span>Habitual Intake Calculator · R Shiny application</span>
+      <span>Developed by Rajesh Majumder · St. John’s Research Institute, Bengaluru, India</span>
+    </div>
+  </footer>
+</body>
+</html>
